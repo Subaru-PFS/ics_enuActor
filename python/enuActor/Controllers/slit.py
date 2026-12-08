@@ -572,24 +572,25 @@ class slit(FSMThread):
     def leaveCleanly(self, cmd):
         """Abort current move, shut the hexapod down if requested, report status and close communication.
 
+        Failures are reported as warnings, communication is closed regardless.
+
         :param cmd: current command.
-        :raise: RuntimeError if an error is raised by errorChecker.
         """
         self.monitor = 0
-        self.doAbort(cmd)
-
-        reportStatus = self.getStatus
-
-        if self.substates.current == 'SHUTDOWN':
-            self.shutdown(cmd)
-            reportStatus = self.reportStatusAfterKill
-
         try:
+            self.doAbort(cmd)
+
+            reportStatus = self.getStatus
+
+            if self.substates.current == 'SHUTDOWN':
+                self.shutdown(cmd)
+                reportStatus = self.reportStatusAfterKill
+
             reportStatus(cmd)
         except Exception as e:
             cmd.warn('text=%s' % self.actor.strTraceback(e))
-
-        self._closeComm(cmd=cmd)
+        finally:
+            self._closeComm(cmd=cmd)
 
     def _getCurrentPosition(self):
         """Get current position.
