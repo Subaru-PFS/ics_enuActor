@@ -722,21 +722,23 @@ class biasha(FSMThread, bufferedSocket.EthComm):
         return
 
     def leaveCleanly(self, cmd):
-        """clear and leave.
+        """Finish the current exposure, go back to init, report status and close communication.
+
+        Failures are reported as warnings, communication is closed regardless.
 
         :param cmd: current command.
         """
         self.monitor = 0
-        self.doFinish()
+        try:
+            self.doFinish()
 
-        if self.substates.current != "FAILED":
-            try:
+            if self.substates.current != "FAILED":
                 self.gotoState(cmd, 'init')
                 self.getStatus(cmd)
-            except Exception as e:
-                cmd.warn('text=%s' % self.actor.strTraceback(e))
-
-        self._closeComm(cmd=cmd)
+        except Exception as e:
+            cmd.warn('text=%s' % self.actor.strTraceback(e))
+        finally:
+            self._closeComm(cmd=cmd)
 
     def sendOneCommand(self, cmdStr, doClose=False, cmd=None):
         """Send cmdStr to biasha board and handle response, raise IOError if ok not in ret.
